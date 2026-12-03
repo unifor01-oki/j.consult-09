@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>순금환산 손익 계산기</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>순금환산 손익 계산기</h1>
+    <p>같은 함량의 제품을 모아 도매에 판매할 때</p>
+    <div class="kpis" role="status" aria-live="polite" aria-atomic="true">
+      <div class="kpi"><span>예상 손익</span><strong id="profit">—</strong><small id="profit-note">예상 도매 정산액에서 매입액과 비용 차감</small></div>
+      <div class="kpi"><span>본전이 되는 최소 실측 중량</span><strong id="minimum">—</strong><small id="minimum-note">현재 매입액 고정 · 0.01g 저울 기준</small></div>
+    </div>
+  </header>
+
+  <form id="calculator" class="layout" novalidate>
+    <div class="stack">
+      <section class="card" aria-labelledby="conditions-heading">
+        <div class="heading"><h2 id="conditions-heading">거래 조건</h2></div>
+        <div class="inputs">
+          <label class="field full"><span>제품 종류</span><select id="karat"><option>K14</option><option>K18</option></select></label>
+          <label class="field"><span>도매 매입 시세 (원/돈)</span><input id="wholesale" type="number" inputmode="numeric" min="1" max="1000000000000" step="1" value="600000" required></label>
+          <label class="field"><span>소매 매입 시세 (원/돈)</span><input id="retail" type="number" inputmode="numeric" min="1" max="1000000000000" step="1" value="595000" required></label>
+        </div>
+        <p class="rate" id="rate"></p>
+        <p class="alert" id="error" role="alert" hidden>시세는 1원 이상, 나머지 금액은 0원 이상의 정수로 입력하세요. 중량은 소수 넷째 자리까지 입력할 수 있습니다.</p>
+      </section>
+
+      <section class="card" aria-labelledby="weights-heading">
+        <div class="heading"><h2 id="weights-heading">소비자 매입 중량</h2></div>
+        <table class="weight-table">
+          <thead><tr><th scope="col">건</th><th scope="col">실측 (g)</th><th scope="col">절사 후 (돈)</th><th scope="col">매입액 (원)</th><th scope="col">삭제</th></tr></thead>
+          <tbody id="weights"></tbody>
+        </table>
+        <div class="entry-actions">
+          <button class="add" id="add" type="button">+ 매입 건 추가</button>
+          <button id="clear" type="button">중량 비우기</button>
+          <button id="example" type="button">예시 불러오기</button>
+        </div>
+        <p class="note">1돈 = 3.75g. 각 매입 건은 돈으로 바꾼 뒤 소수 셋째 자리부터 버립니다.</p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="settle-heading">
+        <div class="heading"><h2 id="settle-heading">정산 내역</h2></div>
+        <dl class="rows">
+          <div><dt>전체 실측 중량</dt><dd class="value" id="gross">—</dd></div>
+          <div><dt>건별 절사 중량 합계</dt><dd class="value" id="retail-weight">—</dd></div>
+          <div><dt>도매 적용 중량</dt><dd class="value" id="wholesale-weight">—</dd></div>
+          <div><dt>도매 순금환산 중량</dt><dd class="value" id="pure">—</dd></div>
+          <div><dt id="paid-label">예상 소비자 매입 합계</dt><dd class="value" id="paid">—</dd></div>
+          <div id="cost-row" hidden><dt>별도 비용</dt><dd class="value" id="fees">—</dd></div>
+          <div><dt>예상 도매 정산액</dt><dd class="value" id="settlement">—</dd></div>
+          <div id="actual-row" hidden><dt>실제 정산 기준 손익</dt><dd class="value" id="actual-profit">—</dd></div>
+          <div><dt>본전 이상 최소 정산액</dt><dd class="value" id="needed-sale">—</dd></div>
+          <div><dt>본전 이상 필요 순금 중량</dt><dd class="value" id="needed-pure">—</dd></div>
+        </dl>
+        <p class="note" id="threshold-note">최소 중량은 이미 지급한 매입액을 회수하는 기준입니다. 추가로 매입하면 지급액도 함께 늘어납니다.</p>
+      </section>
+      <details class="card" id="advanced">
+        <summary>실제 금액과 도매 절사 설정</summary>
+        <div class="body">
+          <div class="inputs">
+            <label class="field"><span>실제 매입 합계 (원)</span><input id="actual-paid" type="number" inputmode="numeric" min="0" max="1000000000000" step="1" placeholder="선택"></label>
+            <label class="field"><span>실제 도매 정산액 (원)</span><input id="actual-sold" type="number" inputmode="numeric" min="0" max="1000000000000" step="1" placeholder="선택"></label>
+          </div>
+          <div class="inputs">
+            <label class="field"><span>별도 비용 (원)</span><input id="cost" type="number" inputmode="numeric" min="0" max="1000000000000" step="1" value="0"></label>
+            <label class="field"><span>순금환산 소수 자릿수</span><select id="precision"><option value="0">0자리</option><option value="1">1자리</option><option value="2" selected>2자리</option><option value="3">3자리</option><option value="4">4자리</option></select></label>
+          </div>
+          <label class="field"><span>도매 적용 중량</span><select id="method"><option value="total">실측 g 합산 후 돈으로 환산·절사</option><option value="sum">건별 절사한 돈을 합산</option></select></label>
+          <p class="note">실제 매입액을 입력하면 손익분기에 적용합니다. 실제 도매 정산액을 입력하면 실제 손익도 표시합니다.</p>
+        </div>
+      </details>
+      <details class="card">
+        <summary>한 건으로 매입·판매할 때</summary>
+        <div class="body">
+          <dl class="rows">
+            <div><dt>처음 손실이 없는 중량</dt><dd class="value" id="single-min">—</dd></div>
+            <div><dt>선택 품목 1돈(3.75g) 손익</dt><dd class="value" id="single-one">—</dd></div>
+          </dl>
+          <p class="note">0.01~37.50g을 비교합니다. 절사 구간에 따라 더 무거워도 다시 손실이 날 수 있습니다.</p>
+        </div>
+      </details>
+    </div>
+  </form>
+</main>
+
+<script src="./script.js" defer></script>
+</body>
+</html>
